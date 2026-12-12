@@ -1,3 +1,4 @@
+
 name: Build NewCode 1.21.4
 
 on:
@@ -22,8 +23,13 @@ jobs:
           java-version: '21'
 
       - name: Fix Windows Java path
+        shell: bash
         run: |
-          sed -i '/^org.gradle.java.home=/d' gradle.properties
+          if [ -f gradle.properties ]; then
+            sed -i '/^org.gradle.java.home=/d' gradle.properties
+          else
+            echo "gradle.properties not found, skipping"
+          fi
 
       - name: Grant permissions
         run: chmod +x gradlew

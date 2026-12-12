@@ -21,25 +21,36 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
 
-      - name: Fix Windows Java path
+      - name: Extract project
+        run: |
+          unzip -q Limbo.zip -d source
+          echo "Archive extracted"
+          find source -maxdepth 3 -type f -name gradlew
+
+      - name: Find Gradle Wrapper
         shell: bash
         run: |
-          if [ -f gradle.properties ]; then
-            sed -i '/^org.gradle.java.home=/d' gradle.properties
-          else
-            echo "gradle.properties not found, skipping"
+          GRADLEW=$(find source -type f -name gradlew -print -quit)
+
+          if [ -z "$GRADLEW" ]; then
+            echo "ERROR: gradlew not found in Limbo.zip"
+            exit 1
           fi
 
-      - name: Grant permissions
-        run: chmod +x gradlew
+          PROJECT_DIR=$(dirname "$GRADLEW")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          chmod +x "$GRADLEW"
 
       - name: Build NewCode
-        run: ./gradlew build --no-daemon
+        run: |
+          cd "$PROJECT_DIR"
+          ./gradlew build --no-daemon
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: NewCode-1.21.4
-          path: build/libs/*.jar
+          path: ${{ env.PROJECT_DIR }}/build/libs/*.jar
           if-no-files-found: error
